@@ -1140,17 +1140,10 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _lbl('Tannarx', isDark),
+                      _lbl("Tannarx (${_currency == 'USD' ? '\$' : "so'm"})", isDark),
                       _tf(_buyPriceCtrl, '0', isDark,
                           keyboard: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          suffix: Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: Text(_currency == 'USD' ? '\$' : 'so\'m',
-                                style: GoogleFonts.manrope(
-                                    fontSize: 12,
-                                    color: AppColors.textHint(isDark))),
-                          )),
+                              decimal: true)),
                     ],
                   ),
                 ),
@@ -1159,17 +1152,10 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _lbl('Sotuv narxi *', isDark),
+                      _lbl("Sotuv narxi * (${_currency == 'USD' ? '\$' : "so'm"})", isDark),
                       _tf(_sellPriceCtrl, '0', isDark,
                           keyboard: const TextInputType.numberWithOptions(
                               decimal: true),
-                          suffix: Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: Text(_currency == 'USD' ? '\$' : 'so\'m',
-                                style: GoogleFonts.manrope(
-                                    fontSize: 12,
-                                    color: AppColors.textHint(isDark))),
-                          ),
                           validator: (v) => (v == null || v.isEmpty)
                               ? 'Narx kiriting'
                               : null),
