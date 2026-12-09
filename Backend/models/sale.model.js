@@ -28,6 +28,8 @@ const SaleSchema = new mongoose.Schema(
       default: [],
     },
     note: { type: String, default: null },
+    // Savdo summalari qaysi valyutada saqlanishi (mahsulot narxidan olinadi).
+    currency: { type: String, enum: ["UZS", "USD"], default: "UZS" },
     total_purchase: { type: Number, required: true },
     total_price: { type: Number, required: true },
     total_paid: { type: Number, default: 0 },

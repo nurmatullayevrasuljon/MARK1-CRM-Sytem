@@ -503,7 +503,7 @@ class SaleDetailScreen extends StatelessWidget {
               isDark,
             ),
             _row('Sana', _fmtDt(sale.createdAt), isDark),
-            _row('Jami summa', '${_fmt(sale.totalPrice)} so\'m', isDark),
+            _row('Jami summa', fmtPrice(sale.totalPrice, sale.currency), isDark),
             _row('To\'langan', '${_fmt(sale.totalPaid)} so\'m', isDark,
                 color: AppColors.accentGreen),
             if (sale.hasDebt)
@@ -524,7 +524,7 @@ class SaleDetailScreen extends StatelessWidget {
               sale.products.map((p) => _row(
                     p.productName ?? 'Mahsulot',
                     // Xom `p.quantity` → "1.0 x ..." chiqarardi.
-                    '${fmtQty(p.quantity)} x ${_fmt(p.sellingPrice)} = ${_fmt(p.quantity * p.sellingPrice)} so\'m',
+                '${fmtQty(p.quantity)} x ${fmtPrice(p.sellingPrice, sale.currency)} = ${fmtPrice(p.quantity * p.sellingPrice, sale.currency)}',
                     isDark,
                   )).toList()),
 
@@ -1108,6 +1108,9 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
                       cardPaid: _cardPaid,
                       totalPaid: _totalPaid,
                       remaining: _remaining,
+                      currency: _cart.isNotEmpty
+                          ? _cart.first.product.currency
+                          : 'UZS',
                       loading: _loading,
                       onSelectClient: () => setState(() => _step = 2),
                       onAddClient: _addClient,
@@ -1464,7 +1467,7 @@ class _ProductStepState extends State<_ProductStep> {
                 // Flexible: katta summalar Row'ni siqib chiqarmasin.
                 Flexible(
                   child: Text(
-                    '${widget.cart.length} mahsulot | ${_fmt(widget.cart.fold(0.0, (s, i) => s + i.qty * i.product.sellingPrice))} so\'m',
+                    '${widget.cart.length} mahsulot | ${fmtPrice(widget.cart.fold<double>(0.0, (s, i) => s + i.qty * i.product.sellingPrice), widget.cart.isNotEmpty ? widget.cart.first.product.currency : 'UZS')}',
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.manrope(
                         color: AppColors.primary, fontWeight: FontWeight.w600),
@@ -1607,11 +1610,6 @@ class _ProductStepState extends State<_ProductStep> {
       ),
     ]);
   }
-
-  // Summa hech qachon yuvilmaydi: `1070` → "1 070", `1250000` → "1 250 000".
-  // Avvalgi `(v / 1000).toStringAsFixed(0)` yuvishi 1070 → "1 ming" qilib
-  // 70 so'mni yo'qotardi (video'da ko'rsatilgan xato).
-  String _fmt(double v) => fmtSum(v);
 }
 
 class _ProductSelectTile extends StatelessWidget {
@@ -1661,7 +1659,7 @@ class _ProductSelectTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
-                '${_fmt(product.sellingPrice)} so\'m | Qoldi: ${fmtQty(product.quantity)} ${product.unit}',
+                '${fmtPrice(product.sellingPrice, product.currency)} | Qoldi: ${fmtQty(product.quantity)} ${product.unit}',
                 style: GoogleFonts.manrope(
                     fontSize: 12, color: AppColors.textSec(isDark)),
               ),
@@ -1713,11 +1711,6 @@ class _ProductSelectTile extends StatelessWidget {
       ]),
     );
   }
-
-  // Summa hech qachon yuvilmaydi: `1070` → "1 070", `1250000` → "1 250 000".
-  // Avvalgi `(v / 1000).toStringAsFixed(0)` yuvishi 1070 → "1 ming" qilib
-  // 70 so'mni yo'qotardi (video'da ko'rsatilgan xato).
-  String _fmt(double v) => fmtSum(v);
 }
 
 // ─── Step 1: Client selection ─────────────────────────────────────
@@ -1902,6 +1895,7 @@ class _PaymentStep extends StatefulWidget {
   final double cardPaid;
   final double totalPaid;
   final double remaining;
+  final String currency; // savatdagi mahsulotlar valyutasi
   final bool loading;
   final VoidCallback onSelectClient;
   final Future<void> Function()? onAddClient;
@@ -1923,6 +1917,7 @@ class _PaymentStep extends StatefulWidget {
     required this.cardPaid,
     required this.totalPaid,
     required this.remaining,
+    required this.currency,
     required this.loading,
     required this.onSelectClient,
     this.onAddClient,
@@ -1963,7 +1958,7 @@ class _PaymentStepState extends State<_PaymentStep> {
                             color: Colors.white.withValues(alpha: 0.8),
                             fontSize: 12)),
                     Text(
-                      '${_fmt(widget.total)} so\'m',
+                      fmtPrice(widget.total, widget.currency),
                       style: GoogleFonts.manrope(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
@@ -2070,14 +2065,14 @@ class _PaymentStepState extends State<_PaymentStep> {
 
         // Cash input
         if (widget.payMethod == 'cash' || widget.payMethod == 'mixed')
-          _amtField('Naqd pul', widget.cashCtrl, isDark),
+          _amtField('Naqd pul', widget.cashCtrl, isDark, widget.currency),
 
         if (widget.payMethod == 'mixed')
           const SizedBox(height: 10),
 
         // Card input
         if (widget.payMethod == 'card' || widget.payMethod == 'mixed')
-          _amtField('Karta', widget.cardCtrl, isDark),
+          _amtField('Karta', widget.cardCtrl, isDark, widget.currency),
 
         // Summary of paid amounts
         if (widget.totalPaid > 0) ...[
@@ -2096,7 +2091,7 @@ class _PaymentStepState extends State<_PaymentStep> {
               // Row'ni siqib chiqarmasligi uchun.
               Flexible(
                 child: Text(
-                  'To\'lanadigan: ${_fmt(widget.totalPaid)} so\'m',
+                  'To\'lanadigan: ${fmtPrice(widget.totalPaid, widget.currency)}',
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
                       fontSize: 13,
@@ -2278,7 +2273,7 @@ class _PaymentStepState extends State<_PaymentStep> {
   }
 
   Widget _amtField(
-      String label, TextEditingController ctrl, bool isDark) {
+      String label, TextEditingController ctrl, bool isDark, String currency) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label,
           style: GoogleFonts.manrope(
@@ -2297,7 +2292,7 @@ class _PaymentStepState extends State<_PaymentStep> {
             color: AppColors.text(isDark), fontSize: 16),
         decoration: InputDecoration(
           hintText: '0',
-          suffixText: 'so\'m',
+          suffixText: currency == 'USD' ? '\$' : 'so\'m',
           suffixStyle: GoogleFonts.manrope(
               color: AppColors.textSec(isDark), fontSize: 14),
           filled: true,

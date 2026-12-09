@@ -82,6 +82,7 @@ exports.createSale = async (req, res) => {
       await sale.save({ session });
     } else {
       let saleProducts = [];
+      let saleCurrency = "UZS";
       let total_price = 0;
       let total_purchase = 0;
       const total_paid = paid_by_card + paid_by_cash;
@@ -141,6 +142,9 @@ exports.createSale = async (req, res) => {
             ? Number(item.selling_price)
             : Number(product.selling_price) || 0;
 
+        if (saleProducts.length === 0) {
+          saleCurrency = product.currency === "USD" ? "USD" : "UZS";
+        }
         saleProducts.push({
           product_id: product._id,
           purchase_price: purchasePrice,
@@ -198,6 +202,7 @@ exports.createSale = async (req, res) => {
         client_id,
         products: saleProducts,
         note,
+        currency: saleCurrency,
         total_purchase,
         total_price,
         total_paid,

@@ -68,6 +68,13 @@ function validateProductPayload(body, { requireName = false } = {}) {
     return "O'lchov birligi faqat 'dona' yoki 'kg' bo'lishi mumkin";
   }
 
+  if (
+    body.currency !== undefined &&
+    !["UZS", "USD"].includes(body.currency)
+  ) {
+    return "Valyuta faqat UZS yoki USD bo'lishi mumkin";
+  }
+
   return null;
 }
 
@@ -172,6 +179,7 @@ exports.createProduct = async (req, res) => {
       category_id: req.body.category_id,
       purchase_price: req.body.purchase_price,
       selling_price: req.body.selling_price,
+      currency: req.body.currency === "USD" ? "USD" : "UZS",
       quantity: req.body.quantity,
       minimum_quantity: req.body.minimum_quantity,
       unit: req.body.unit,
@@ -242,6 +250,7 @@ exports.updateProduct = async (req, res) => {
       category_id: req.body.category_id,
       purchase_price: req.body.purchase_price,
       selling_price: req.body.selling_price,
+      currency: req.body.currency,
       quantity: req.body.quantity,
       minimum_quantity: req.body.minimum_quantity,
       unit: req.body.unit,

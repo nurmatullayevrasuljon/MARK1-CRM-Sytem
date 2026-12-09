@@ -19,6 +19,9 @@ const ProductSchema = new mongoose.Schema(
     },
     purchase_price: { type: Number, default: 0 },
     selling_price: { type: Number, default: 0 },
+    // Narx qaysi valyutada kiritilgan: UZS (so'm) yoki USD ($).
+    // Eski mahsulotlar uchun default UZS — hisoblar o'zgarishsiz qoladi.
+    currency: { type: String, enum: ["UZS", "USD"], default: "UZS" },
     quantity: { type: Number, default: 0 },
     minimum_quantity: { type: Number, default: 0 },
 

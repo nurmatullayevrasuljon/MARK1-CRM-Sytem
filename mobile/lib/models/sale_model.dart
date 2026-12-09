@@ -68,6 +68,7 @@ class SaleModel {
   final String? clientPhone;
   final List<SaleProduct> products;
   final String? note;
+  final String currency; // 'UZS' yoki 'USD'
   final double totalPurchase;
   final double totalPrice;
   final double totalPaid;
@@ -86,6 +87,7 @@ class SaleModel {
     this.clientPhone,
     this.products = const [],
     this.note,
+    this.currency = 'UZS',
     this.totalPurchase = 0,
     this.totalPrice = 0,
     this.totalPaid = 0,
@@ -126,6 +128,7 @@ class SaleModel {
           .map((p) => SaleProduct.fromJson(p))
           .toList(),
       note: json['note'],
+      currency: json['currency']?.toString() == 'USD' ? 'USD' : 'UZS',
       totalPurchase: (json['total_purchase'] ?? 0).toDouble(),
       totalPrice: (json['total_price'] ?? 0).toDouble(),
       totalPaid: (json['total_paid'] ?? 0).toDouble(),

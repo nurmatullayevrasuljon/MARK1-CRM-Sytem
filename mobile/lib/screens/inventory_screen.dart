@@ -874,7 +874,7 @@ class _ProductTile extends StatelessWidget {
               ]),
               const SizedBox(height: 2),
               Text(
-                '${_fmt(product.sellingPrice)} so\'m',
+                fmtPrice(product.sellingPrice, product.currency),
                 style: GoogleFonts.manrope(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -919,10 +919,6 @@ class _ProductTile extends StatelessWidget {
     );
   }
 
-  // Summa hech qachon yuvilmaydi: `1070` → "1 070", `1250000` → "1 250 000".
-  // Avvalgi `(v / 1000).toStringAsFixed(0)` yuvishi 1070 → "1 ming" qilib
-  // 70 so'mni yo'qotardi.
-  String _fmt(double v) => fmtSum(v);
 }
 
 // ─── Product Form Sheet ───────────────────────────────────────────
@@ -955,6 +951,7 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
   late TextEditingController _qtyCtrl;
   late TextEditingController _minQtyCtrl;
   String _unit = 'dona';
+  String _currency = 'UZS'; // 'UZS' (so'm) yoki 'USD' ($)
   String? _categoryId;
   bool _loading = false;
   bool _saving = false;
@@ -974,6 +971,7 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     _minQtyCtrl = TextEditingController(
         text: e?.minimumQuantity != null && e!.minimumQuantity > 0 ? e.minimumQuantity.toString() : '');
     _unit = e?.unit ?? 'dona';
+    _currency = e?.currency ?? 'UZS';
     _categoryId = e?.categoryId;
   }
 
@@ -1126,15 +1124,33 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
 
               const SizedBox(height: 12),
 
+              // Narx valyutasi: tanlangan valyuta hamda kiritilgan son
+              // backend'ga o'zgarishsiz yuboriladi (konversiya yo'q).
+              _lbl('Narx valyutasi', isDark),
+              Row(children: [
+                _currencyChip('UZS', 'so\'m', isDark),
+                const SizedBox(width: 8),
+                _currencyChip('USD', '\$', isDark),
+              ]),
+
+              const SizedBox(height: 12),
+
               Row(children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _lbl('Tannarx', isDark),
+                      _lbl('Tannarx (${_currency == 'USD' ? '\$' : 'so\'m'})', isDark),
                       _tf(_buyPriceCtrl, '0', isDark,
                           keyboard: const TextInputType.numberWithOptions(
-                              decimal: true)),
+                              decimal: true),
+                          suffix: Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Text(_currency == 'USD' ? '\$' : 'so\'m',
+                                style: GoogleFonts.manrope(
+                                    fontSize: 12,
+                                    color: AppColors.textHint(isDark))),
+                          )),
                     ],
                   ),
                 ),
@@ -1143,10 +1159,18 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _lbl('Sotuv narxi *', isDark),
+                      _lbl('Sotuv narxi * (${_currency == 'USD' ? '\$' : 'so\'m'})',
+                          isDark),
                       _tf(_sellPriceCtrl, '0', isDark,
                           keyboard: const TextInputType.numberWithOptions(
                               decimal: true),
+                          suffix: Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Text(_currency == 'USD' ? '\$' : 'so\'m',
+                                style: GoogleFonts.manrope(
+                                    fontSize: 12,
+                                    color: AppColors.textHint(isDark))),
+                          ),
                           validator: (v) => (v == null || v.isEmpty)
                               ? 'Narx kiriting'
                               : null),
@@ -1218,6 +1242,37 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
 
               const SizedBox(height: 8),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _currencyChip(String value, String label, bool isDark) {
+    final selected = _currency == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _currency = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primary.withValues(alpha: 0.12)
+                : AppColors.bg(isDark),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border(isDark),
+            ),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.manrope(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: selected ? AppColors.primary : AppColors.textSec(isDark),
+            ),
           ),
         ),
       ),
@@ -1336,6 +1391,7 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
           double.tryParse(_buyPriceCtrl.text.trim()) ?? 0,
       'selling_price':
           double.tryParse(_sellPriceCtrl.text.trim()) ?? 0,
+      'currency': _currency,
       'quantity': double.tryParse(_qtyCtrl.text.trim()) ?? 0,
       'minimum_quantity':
           double.tryParse(_minQtyCtrl.text.trim()) ?? 0,

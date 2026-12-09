@@ -60,6 +60,14 @@ String fmtSum(num? value) {
   return '$sign$buf';
 }
 
+/// Narxni valyutasi bilan ko'rsatadi: `12500`/UZS → `"12 500 so'm"`,
+/// `12.5`/USD → `"$12.5"`. Konversiya qilmaydi — backend'da saqlangan
+/// son va valyuta aynan ko'rsatiladi.
+String fmtPrice(num? value, String currency) {
+  final s = fmtSum(value);
+  return currency == 'USD' ? '\$$s' : "$s so'm";
+}
+
 /// Sonni **kiritish maydoniga** qo'yish uchun qisqa matn.
 ///
 /// `fmtSum` guruhlash (bo'shliq) qiladi va ko'rsatish uchun mo'ljallangan.
