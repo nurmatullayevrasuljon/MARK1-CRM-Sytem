@@ -945,7 +945,8 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
   final _noteCtrl = TextEditingController();
   DateTime? _dueDate;
   bool _loading = false;
-  int _step = 0; // 0=products, 1=client, 2=payment
+  int _step = 0; // 0=products, 1=payment, 2=client
+  String _payCurrency = 'UZS'; // to'lov maydonlaridagi valyuta
   // Sheet ichidagi xato: SnackBar modal sheet ORTIDA qolib ko'rinmasdi
   // (ClientFormSheet'dagi `_error` bilan bir xil sabab).
   String? _error;
@@ -1056,6 +1057,9 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
                     }
                     setState(() {
                       _step = 1; // Jump to Payment
+                      if (_cart.isNotEmpty) {
+                        _payCurrency = _cart.first.product.currency;
+                      }
                       // To'lov maydonini jami summa bilan **sinxronlaymiz**.
                       // Avval u faqat bo'sh bo'lsa bir marta to'ldirilardi:
                       // foydalanuvchi 1-qadamga qaytib savatni o'zgartirsa,
@@ -1108,9 +1112,9 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
                       cardPaid: _cardPaid,
                       totalPaid: _totalPaid,
                       remaining: _remaining,
-                      currency: _cart.isNotEmpty
-                          ? _cart.first.product.currency
-                          : 'UZS',
+                      currency: _payCurrency,
+                      onCurrencyChanged: (v) =>
+                          setState(() => _payCurrency = v),
                       loading: _loading,
                       onSelectClient: () => setState(() => _step = 2),
                       onAddClient: _addClient,
@@ -1259,6 +1263,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       totalRemaining: _remaining,
       dueDate: _remaining > 0 ? _dueDate : null,
       note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+      currency: _payCurrency,
     );
 
     if (!mounted) return;
@@ -1895,7 +1900,8 @@ class _PaymentStep extends StatefulWidget {
   final double cardPaid;
   final double totalPaid;
   final double remaining;
-  final String currency; // savatdagi mahsulotlar valyutasi
+  final String currency; // to'lov maydonlarining valyutasi
+  final void Function(String) onCurrencyChanged;
   final bool loading;
   final VoidCallback onSelectClient;
   final Future<void> Function()? onAddClient;
@@ -1918,6 +1924,7 @@ class _PaymentStep extends StatefulWidget {
     required this.totalPaid,
     required this.remaining,
     required this.currency,
+    required this.onCurrencyChanged,
     required this.loading,
     required this.onSelectClient,
     this.onAddClient,
@@ -1932,6 +1939,37 @@ class _PaymentStep extends StatefulWidget {
 }
 
 class _PaymentStepState extends State<_PaymentStep> {
+  Widget _curChip(String value, String label, bool isDark) {
+    final selected = widget.currency == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => widget.onCurrencyChanged(value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primary.withValues(alpha: 0.12)
+                : AppColors.bg(isDark),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border(isDark),
+            ),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.manrope(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: selected ? AppColors.primary : AppColors.textSec(isDark),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
@@ -2040,6 +2078,21 @@ class _PaymentStepState extends State<_PaymentStep> {
             ],
           ),
         ),
+
+        const SizedBox(height: 16),
+
+        // To'lov valyutasi: naqd/karta maydonlari va xulosa shu valyutada.
+        Text('To\'lov valyutasi',
+            style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSec(isDark))),
+        const SizedBox(height: 8),
+        Row(children: [
+          _curChip('UZS', 'so\'m', isDark),
+          const SizedBox(width: 8),
+          _curChip('USD', '\$', isDark),
+        ]),
 
         const SizedBox(height: 16),
 

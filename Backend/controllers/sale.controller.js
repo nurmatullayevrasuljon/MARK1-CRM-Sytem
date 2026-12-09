@@ -22,6 +22,7 @@ exports.createSale = async (req, res) => {
       paid_by_cash = 0,
       paid_by_card = 0,
       opening_record = 0,
+      currency = null,
     } = req.body;
     const { store_id } = req.user;
 
@@ -82,7 +83,11 @@ exports.createSale = async (req, res) => {
       await sale.save({ session });
     } else {
       let saleProducts = [];
-      let saleCurrency = "UZS";
+      // Mijoz to'lov bosqichida valyutani o'zgartirgan bo'lishi mumkin.
+      // Aks holda savatdagi birinchi mahsulotning valyutasidan olinadi.
+      let saleCurrency =
+        currency === "USD" || currency === "UZS" ? currency : "UZS";
+      let currencyFromProduct = false;
       let total_price = 0;
       let total_purchase = 0;
       const total_paid = paid_by_card + paid_by_cash;
@@ -142,8 +147,9 @@ exports.createSale = async (req, res) => {
             ? Number(item.selling_price)
             : Number(product.selling_price) || 0;
 
-        if (saleProducts.length === 0) {
+        if (!currencyFromProduct && currency !== "USD" && currency !== "UZS") {
           saleCurrency = product.currency === "USD" ? "USD" : "UZS";
+          currencyFromProduct = true;
         }
         saleProducts.push({
           product_id: product._id,

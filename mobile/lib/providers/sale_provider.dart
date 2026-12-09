@@ -234,6 +234,7 @@ class SaleProvider extends ChangeNotifier {
     required double totalRemaining,
     DateTime? dueDate,
     String? note,
+    String currency = 'UZS',
     /// Eski (POSdan oldin) qarzni qarzdorga ko'chirish.
     ///
     /// Backend `opening_record > 0` bo'lsa `products`ni talab qilmaydi
@@ -252,6 +253,7 @@ class SaleProvider extends ChangeNotifier {
         'paid_by_cash': paidByCash,
         'paid_by_card': paidByCard,
         'total_remaining': totalRemaining,
+        'currency': currency == 'USD' ? 'USD' : 'UZS',
         if (openingRecord > 0) 'opening_record': openingRecord,
         if (dueDate != null) 'due_date': dueDate.toIso8601String(),
         if (note != null && note.isNotEmpty) 'note': note,
